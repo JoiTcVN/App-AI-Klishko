@@ -282,6 +282,89 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidChessProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'currentElo', 'highestElo', 'gamesPlayed', 'wins', 'losses', 'draws', 'totalPlayTimeSec', 'openingCounts', 'eloHistory', 'puzzlesSolved', 'puzzlesAttempted', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'currentElo', 'highestElo', 'gamesPlayed', 'wins', 'losses', 'draws', 'totalPlayTimeSec', 'openingCounts', 'eloHistory', 'puzzlesSolved', 'puzzlesAttempted', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.currentElo is int && data.currentElo >= 100 && data.currentElo <= 4000
+        && data.highestElo is int && data.highestElo >= 100 && data.highestElo <= 4000
+        && data.gamesPlayed is int && data.gamesPlayed >= 0 && data.gamesPlayed <= 1000000
+        && data.wins is int && data.wins >= 0 && data.wins <= 1000000
+        && data.losses is int && data.losses >= 0 && data.losses <= 1000000
+        && data.draws is int && data.draws >= 0 && data.draws <= 1000000
+        && data.totalPlayTimeSec is int && data.totalPlayTimeSec >= 0 && data.totalPlayTimeSec <= 1000000000
+        && data.openingCounts is map && data.openingCounts.keys().size() <= 100
+        && data.eloHistory is list && data.eloHistory.size() <= 120
+        && (data.eloHistory.size() == 0 || data.eloHistory[0] is map)
+        && data.puzzlesSolved is int && data.puzzlesSolved >= 0 && data.puzzlesSolved <= 100000
+        && data.puzzlesAttempted is int && data.puzzlesAttempted >= 0 && data.puzzlesAttempted <= 1000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChessSettings(data, userId) {
+      return data.keys().hasAll(['uid', 'boardTheme', 'pieceMode', 'animationEnabled', 'soundEnabled', 'soundVolume', 'ravenPersonality', 'autoCommentary', 'showCoordinates', 'showLegalMoves', 'autoFlipLocal', 'defaultTimeControlId', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'boardTheme', 'pieceMode', 'animationEnabled', 'soundEnabled', 'soundVolume', 'ravenPersonality', 'autoCommentary', 'showCoordinates', 'showLegalMoves', 'autoFlipLocal', 'defaultTimeControlId', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.boardTheme is string && data.boardTheme in ['obsidian-stone', 'kaer-morhen', 'crookback-bog']
+        && data.pieceMode is string && data.pieceMode in ['2d', '3d', 'classic']
+        && data.animationEnabled is bool
+        && data.soundEnabled is bool
+        && (data.soundVolume is float || data.soundVolume is int) && data.soundVolume >= 0 && data.soundVolume <= 1
+        && data.ravenPersonality is string && data.ravenPersonality in ['strategist', 'rival', 'mentor', 'raven']
+        && data.autoCommentary is bool
+        && data.showCoordinates is bool
+        && data.showLegalMoves is bool
+        && data.autoFlipLocal is bool
+        && data.defaultTimeControlId is string && data.defaultTimeControlId.size() >= 1 && data.defaultTimeControlId.size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChessGame(data, userId, gameId) {
+      return data.keys().hasAll(['id', 'uid', 'mode', 'playerColor', 'whiteName', 'blackName', 'whiteElo', 'blackElo', 'result', 'reason', 'pgn', 'finalFen', 'openingName', 'timeControlLabel', 'movesCount', 'durationSec', 'moves', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'mode', 'playerColor', 'whiteName', 'blackName', 'whiteElo', 'blackElo', 'result', 'reason', 'pgn', 'finalFen', 'openingName', 'timeControlLabel', 'movesCount', 'durationSec', 'eloBefore', 'eloAfter', 'accuracyWhite', 'accuracyBlack', 'moves', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == gameId
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 40
+        && data.playerColor is string && data.playerColor in ['w', 'b']
+        && data.whiteName is string && data.whiteName.size() <= 120
+        && data.blackName is string && data.blackName.size() <= 120
+        && data.whiteElo is int && data.whiteElo >= 100 && data.whiteElo <= 4000
+        && data.blackElo is int && data.blackElo >= 100 && data.blackElo <= 4000
+        && data.result is string && data.result in ['white_win', 'black_win', 'draw']
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 40
+        && data.pgn is string && data.pgn.size() <= 30000
+        && data.finalFen is string && data.finalFen.size() <= 160
+        && data.openingName is string && data.openingName.size() <= 160
+        && data.timeControlLabel is string && data.timeControlLabel.size() <= 64
+        && data.movesCount is int && data.movesCount >= 0 && data.movesCount <= 2000
+        && data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 86400
+        && (!('eloBefore' in data) || (data.eloBefore is int && data.eloBefore >= 100 && data.eloBefore <= 4000))
+        && (!('eloAfter' in data) || (data.eloAfter is int && data.eloAfter >= 100 && data.eloAfter <= 4000))
+        && (!('accuracyWhite' in data) || data.accuracyWhite == null || ((data.accuracyWhite is float || data.accuracyWhite is int) && data.accuracyWhite >= 0 && data.accuracyWhite <= 100))
+        && (!('accuracyBlack' in data) || data.accuracyBlack == null || ((data.accuracyBlack is float || data.accuracyBlack is int) && data.accuracyBlack >= 0 && data.accuracyBlack <= 100))
+        && data.moves is list && data.moves.size() <= 600
+        && (data.moves.size() == 0 || data.moves[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChessPuzzle(data, userId, puzzleId) {
+      return data.keys().hasAll(['id', 'uid', 'solved', 'attempts', 'lastAttemptAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'solved', 'attempts', 'lastAttemptAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == puzzleId
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.solved is bool
+        && data.attempts is int && data.attempts >= 0 && data.attempts <= 100000
+        && data.lastAttemptAt is string && data.lastAttemptAt.size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
     // ---- User Workspace Root & Subcollections ----
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);
@@ -558,6 +641,74 @@ service cloud.firestore {
           allow delete: if isValidId(userId) && isValidId(conversationId) && isValidId(messageId)
             && isOwner(userId) && parentAiConversationOwned(userId, conversationId);
         }
+      }
+
+      // Raven Chess Profile & ELO Stats
+      match /chessProfile/{profileDocId} {
+        allow get: if isValidId(userId) && profileDocId == 'stats' && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId) && profileDocId == 'stats' && isOwner(userId)
+          && isValidChessProfile(incoming(), userId)
+          && parentUserExists(userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && profileDocId == 'stats' && isOwner(userId)
+          && isValidChessProfile(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['currentElo', 'highestElo', 'gamesPlayed', 'wins', 'losses', 'draws', 'totalPlayTimeSec', 'openingCounts', 'eloHistory', 'puzzlesSolved', 'puzzlesAttempted', 'updatedAt']);
+        allow delete: if isValidId(userId) && profileDocId == 'stats' && isOwner(userId);
+      }
+
+      // Raven Chess Settings Preferences
+      match /chessSettings/{settingsDocId} {
+        allow get: if isValidId(userId) && settingsDocId == 'preferences' && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId) && settingsDocId == 'preferences' && isOwner(userId)
+          && isValidChessSettings(incoming(), userId)
+          && parentUserExists(userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && settingsDocId == 'preferences' && isOwner(userId)
+          && isValidChessSettings(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['boardTheme', 'pieceMode', 'animationEnabled', 'soundEnabled', 'soundVolume', 'ravenPersonality', 'autoCommentary', 'showCoordinates', 'showLegalMoves', 'autoFlipLocal', 'defaultTimeControlId', 'updatedAt']);
+        allow delete: if isValidId(userId) && settingsDocId == 'preferences' && isOwner(userId);
+      }
+
+      // Raven Chess Saved Games History
+      match /chessGames/{gameId} {
+        allow get: if isValidId(userId) && isValidId(gameId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(gameId) && isOwner(userId)
+          && isValidChessGame(incoming(), userId, gameId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(gameId) && isOwner(userId)
+          && isValidChessGame(incoming(), userId, gameId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['accuracyWhite', 'accuracyBlack', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(gameId) && isOwner(userId);
+      }
+
+      // Raven Chess Tactical Puzzle Progress
+      match /chessPuzzles/{puzzleId} {
+        allow get: if isValidId(userId) && isValidId(puzzleId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(puzzleId) && isOwner(userId)
+          && isValidChessPuzzle(incoming(), userId, puzzleId)
+          && parentUserExists(userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(puzzleId) && isOwner(userId)
+          && isValidChessPuzzle(incoming(), userId, puzzleId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['solved', 'attempts', 'lastAttemptAt', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(puzzleId) && isOwner(userId);
       }
     }
   }

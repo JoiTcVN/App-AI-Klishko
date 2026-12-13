@@ -13,6 +13,7 @@ export type AppSection =
   | 'planner'
   | 'assistant'
   | 'notebooklm'
+  | 'chess'
   | 'ai-manager'
   | 'settings';
 
@@ -241,6 +242,7 @@ export interface ConnectionLogEntry {
     | 'ai_assistant'
     | 'ai_planner'
     | 'notebook_ai'
+    | 'chess_raven'
     | 'gemini_tts';
   model: string;
   fallbackUsed: boolean;

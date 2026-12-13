@@ -248,6 +248,93 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "uid", "conversationId", "role", "content", "citedNotes", "createdAt", "updatedAt"]
+    },
+    "ChessProfileDoc": {
+      "title": "ChessProfileDoc",
+      "description": "User Raven Chess profile, ELO progression, and lifetime stats.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "currentElo": { "type": "integer" },
+        "highestElo": { "type": "integer" },
+        "gamesPlayed": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "losses": { "type": "integer" },
+        "draws": { "type": "integer" },
+        "totalPlayTimeSec": { "type": "integer" },
+        "openingCounts": { "type": "object" },
+        "eloHistory": { "type": "array" },
+        "puzzlesSolved": { "type": "integer" },
+        "puzzlesAttempted": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "currentElo", "highestElo", "gamesPlayed", "wins", "losses", "draws", "totalPlayTimeSec", "openingCounts", "eloHistory", "puzzlesSolved", "puzzlesAttempted", "updatedAt"]
+    },
+    "ChessSettingsDoc": {
+      "title": "ChessSettingsDoc",
+      "description": "User Raven Chess board, piece mode, sound, and companion preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "boardTheme": { "type": "string", "enum": ["obsidian-stone", "kaer-morhen", "crookback-bog"] },
+        "pieceMode": { "type": "string", "enum": ["2d", "3d", "classic"] },
+        "animationEnabled": { "type": "boolean" },
+        "soundEnabled": { "type": "boolean" },
+        "soundVolume": { "type": "number" },
+        "ravenPersonality": { "type": "string", "enum": ["strategist", "rival", "mentor", "raven"] },
+        "autoCommentary": { "type": "boolean" },
+        "showCoordinates": { "type": "boolean" },
+        "showLegalMoves": { "type": "boolean" },
+        "autoFlipLocal": { "type": "boolean" },
+        "defaultTimeControlId": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "boardTheme", "pieceMode", "animationEnabled", "soundEnabled", "soundVolume", "ravenPersonality", "autoCommentary", "showCoordinates", "showLegalMoves", "autoFlipLocal", "defaultTimeControlId", "updatedAt"]
+    },
+    "ChessGameDoc": {
+      "title": "ChessGameDoc",
+      "description": "Saved Raven Chess match record for history, replay, and Stockfish analysis.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "maxLength": 40 },
+        "playerColor": { "type": "string", "enum": ["w", "b"] },
+        "whiteName": { "type": "string", "maxLength": 120 },
+        "blackName": { "type": "string", "maxLength": 120 },
+        "whiteElo": { "type": "integer" },
+        "blackElo": { "type": "integer" },
+        "result": { "type": "string", "enum": ["white_win", "black_win", "draw"] },
+        "reason": { "type": "string", "maxLength": 40 },
+        "pgn": { "type": "string", "maxLength": 30000 },
+        "finalFen": { "type": "string", "maxLength": 160 },
+        "openingName": { "type": "string", "maxLength": 160 },
+        "timeControlLabel": { "type": "string", "maxLength": 64 },
+        "movesCount": { "type": "integer" },
+        "durationSec": { "type": "integer" },
+        "eloBefore": { "type": "integer" },
+        "eloAfter": { "type": "integer" },
+        "accuracyWhite": { "type": "number" },
+        "accuracyBlack": { "type": "number" },
+        "moves": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "mode", "playerColor", "whiteName", "blackName", "whiteElo", "blackElo", "result", "reason", "pgn", "finalFen", "openingName", "timeControlLabel", "movesCount", "durationSec", "moves", "createdAt", "updatedAt"]
+    },
+    "ChessPuzzleDoc": {
+      "title": "ChessPuzzleDoc",
+      "description": "User tactical puzzle solve progress.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "solved": { "type": "boolean" },
+        "attempts": { "type": "integer" },
+        "lastAttemptAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "solved", "attempts", "lastAttemptAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -306,6 +393,22 @@
     "/users/{userId}/aiConversations/{conversationId}/aiMessages/{messageId}": {
       "schema": { "$ref": "#/entities/AiNotebookMessageDoc" },
       "description": "Messages belonging to a Notebook AI conversation isolated under user UID."
+    },
+    "/users/{userId}/chessProfile/{profileDocId}": {
+      "schema": { "$ref": "#/entities/ChessProfileDoc" },
+      "description": "Raven Chess user profile & ELO stats isolated under user UID."
+    },
+    "/users/{userId}/chessSettings/{settingsDocId}": {
+      "schema": { "$ref": "#/entities/ChessSettingsDoc" },
+      "description": "Raven Chess preferences isolated under user UID."
+    },
+    "/users/{userId}/chessGames/{gameId}": {
+      "schema": { "$ref": "#/entities/ChessGameDoc" },
+      "description": "Saved Raven Chess games isolated under user UID."
+    },
+    "/users/{userId}/chessPuzzles/{puzzleId}": {
+      "schema": { "$ref": "#/entities/ChessPuzzleDoc" },
+      "description": "Raven Chess puzzle progress isolated under user UID."
     }
   }
 }

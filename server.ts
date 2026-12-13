@@ -10,6 +10,8 @@ import {createAuthRouter} from './server/routes/authRoutes.ts';
 import {createNotebookRouter} from './server/routes/notebookRoutes.ts';
 import {createAiNotebookRouter} from './server/routes/aiNotebookRoutes.ts';
 import {createTtsRouter} from './server/routes/ttsRoutes.ts';
+import {createChessRouter} from './server/routes/chessRoutes.ts';
+import {attachChessSocketServer} from './server/chess/roomManager.ts';
 import {expressErrorHandler} from './server/utils/httpErrors.ts';
 import {
   type ApiManagerConfig,
@@ -1846,6 +1848,7 @@ app.use(createAuthRouter());
 app.use(createNotebookRouter());
 app.use(createAiNotebookRouter());
 app.use(createTtsRouter());
+app.use(createChessRouter());
 
 app.all('/api/*', (_req, res) => {
   res.status(404).json({error: 'API endpoint not found.'});
@@ -1855,6 +1858,17 @@ app.use(expressErrorHandler);
 
 async function startServer() {
   const httpServer = http.createServer(app);
+  attachChessSocketServer(httpServer, (origin) => {
+    if (!origin) return true;
+    try {
+      const parsed = new URL(origin);
+      if (configuredAppOrigin && parsed.origin === configuredAppOrigin) return true;
+      if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') return true;
+      return parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  });
   const port = Number(process.env.PORT) || 3000;
   const host = process.env.HOST || '0.0.0.0';
 

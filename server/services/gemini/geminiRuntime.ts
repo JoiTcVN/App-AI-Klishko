@@ -24,6 +24,7 @@ export interface ConnectionLogEntry {
     | 'ai_assistant'
     | 'ai_planner'
     | 'notebook_ai'
+    | 'chess_raven'
     | 'gemini_tts'
     | 'gemini_stt';
   model: string;

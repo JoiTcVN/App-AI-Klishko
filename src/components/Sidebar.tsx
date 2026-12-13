@@ -5,6 +5,7 @@ import {
   Bot,
   CalendarRange,
   Compass,
+  Crown,
   Feather,
   FileText,
   Lightbulb,
@@ -357,6 +358,41 @@ export function Sidebar({
               }`}
             >
               {notebookCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onSelectSection('chess');
+              onCloseMobile();
+            }}
+            aria-current={activeSection === 'chess' ? 'page' : undefined}
+            className={`group flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left text-[13.5px] font-medium transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/50 dark:focus-visible:ring-amber-400/50 ${
+              activeSection === 'chess'
+                ? 'bg-stone-900 text-[#FAF8F3] shadow-[0_6px_18px_rgba(24,20,14,0.18)] dark:bg-amber-400/15 dark:text-amber-200 dark:border dark:border-amber-300/30 dark:shadow-[0_6px_20px_rgba(212,175,55,0.12)]'
+                : 'text-stone-700 hover:bg-stone-900/[0.055] hover:text-stone-950 dark:text-[#C9C2B2] dark:hover:bg-white/[0.055] dark:hover:text-[#F6F2E9] border border-transparent'
+            }`}
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <Crown
+                strokeWidth={activeSection === 'chess' ? 2 : 1.7}
+                className={`h-4 w-4 shrink-0 transition-colors ${
+                  activeSection === 'chess'
+                    ? 'text-amber-300'
+                    : 'text-stone-500 group-hover:text-amber-800 dark:text-[#8E8675] dark:group-hover:text-amber-300'
+                }`}
+              />
+              <span className="truncate">Raven Chess</span>
+            </span>
+            <span
+              className={`font-mono text-[10.5px] shrink-0 ${
+                activeSection === 'chess'
+                  ? 'text-amber-200'
+                  : 'text-stone-400 dark:text-[#7D7667]'
+              }`}
+            >
+              Witcher
             </span>
           </button>
 

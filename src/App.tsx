@@ -14,6 +14,7 @@ import {
 import {AiApiManager} from './components/AiApiManager';
 import {AiWorkAssistant} from './components/AiWorkAssistant';
 import {BackgroundMusicPlayer} from './components/BackgroundMusicPlayer';
+import {RavenChessApp} from './chess/RavenChessApp';
 import {HellenicBackground} from './components/HellenicBackground';
 import {GreekMeanderDivider} from './components/GreekOrnament';
 import {LoginPage} from './components/LoginPage';
@@ -144,6 +145,12 @@ function getInitialTheme(): ThemeMode {
   return 'light';
 }
 
+function parseChessRoomFromPath(): string | null {
+  if (typeof window === 'undefined') return null;
+  const match = window.location.pathname.match(/^\/chess\/room\/([A-Za-z0-9_-]{6,32})/);
+  return match ? match[1] : null;
+}
+
 const FONT_STACK_MAP: Record<FontFamilyOption, string> = {
   jakarta: '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif',
   manrope: '"Manrope", -apple-system, BlinkMacSystemFont, sans-serif',
@@ -244,7 +251,24 @@ export default function App() {
   notebooksRef.current = notebooks;
   notebookSourcesRef.current = notebookSources;
 
-  const [activeSection, setActiveSection] = useState<AppSection>('notes');
+  const [pendingChessRoomId, setPendingChessRoomId] = useState<string | null>(() =>
+    parseChessRoomFromPath(),
+  );
+  const [activeSection, setActiveSection] = useState<AppSection>(() =>
+    parseChessRoomFromPath() ? 'chess' : 'notes',
+  );
+
+  useEffect(() => {
+    const onPopState = () => {
+      const room = parseChessRoomFromPath();
+      if (room) {
+        setPendingChessRoomId(room);
+        setActiveSection('chess');
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   const [activeFilter, setActiveFilter] = useState<NavFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
@@ -1907,7 +1931,7 @@ export default function App() {
 
         <main className="min-w-0 flex-1 px-4 py-6 pb-24 sm:px-8 sm:py-8 sm:pb-24 lg:px-10">
           {/* Active Task Deadline Reminder Strip */}
-          {showReminderBanner && activeSection !== 'settings' && (
+          {showReminderBanner && activeSection !== 'settings' && activeSection !== 'chess' && (
             <div className="mx-auto mb-5 flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/35 bg-amber-50/85 px-4 py-2.5 text-[13px] text-amber-950 backdrop-blur-md dark:border-amber-400/30 dark:bg-amber-950/35 dark:text-amber-100">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
@@ -2160,6 +2184,21 @@ export default function App() {
               theme={resolvedTheme}
               onToggleTheme={handleQuickToggleTheme}
             />
+          ) : activeSection === 'chess' ? (
+            <RavenChessApp
+              uid={user.uid}
+              displayName={effectiveAccountProfile.displayName}
+              photoURL={effectiveAccountProfile.photoURL}
+              pendingRoomId={pendingChessRoomId}
+              onConsumePendingRoomId={() => {
+                setPendingChessRoomId(null);
+                if (window.location.pathname.startsWith('/chess/room/')) {
+                  window.history.replaceState(null, '', '/');
+                }
+              }}
+              onOpenMobileMenu={() => setMobileMenuOpen(true)}
+              onNotify={setToastNotification}
+            />
           ) : (
             <div className="mx-auto max-w-6xl space-y-6">
             {/* Search, Sort & Filter Toolbar */}
@@ -2411,6 +2450,7 @@ export default function App() {
 
       {/* Floating Corner Klishko Assistant Launcher */}
       {activeSection !== 'assistant' &&
+        activeSection !== 'chess' &&
         appSettings.chatbot.assistantEnabled &&
         !isAppLocked && (
           <button

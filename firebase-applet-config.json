@@ -1,12 +1,12 @@
 {
-  "projectId": "blissful-metric-g6t0w",
-  "appId": "1:1083933992883:web:3cc8da70167b282de14dc6",
-  "apiKey": "AIzaSyDj-GnoqafNzmwVkS_2lmVMPnZd8Rhy-QI",
-  "authDomain": "blissful-metric-g6t0w.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-personalnoteshel-bb7c4c4f-4c68-4b62-826d-5caa1c12dc25",
-  "storageBucket": "blissful-metric-g6t0w.firebasestorage.app",
-  "messagingSenderId": "1083933992883",
+  "projectId": "gen-lang-client-0990910334",
+  "appId": "1:570283554207:web:419a763aadcdce7fd279aa",
+  "apiKey": "AIzaSyBEMSioFFAKUcX21ZymuWU7x8w-JbsKG5M",
+  "authDomain": "gen-lang-client-0990910334.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-appaiklishko-570f159d-5d82-491e-835a-572a1851804a",
+  "storageBucket": "gen-lang-client-0990910334.firebasestorage.app",
+  "messagingSenderId": "570283554207",
   "measurementId": "",
-  "oAuthClientId": "1083933992883-uuuct5u5m73hggm7irbplu2nn931jttr.apps.googleusercontent.com",
+  "oAuthClientId": "570283554207-hq458q912t6ica57i4gugeog6vk6tbra.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }
