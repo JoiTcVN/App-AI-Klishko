@@ -1,0 +1,311 @@
+{
+  "entities": {
+    "UserRoot": {
+      "title": "UserRoot",
+      "description": "Root account ownership document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private Google profile & account metadata isolated under user private subcollection.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "photoURL": { "type": "string", "maxLength": 1024 },
+        "registeredAt": { "type": "string", "maxLength": 64 },
+        "lastLoginAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "photoURL", "registeredAt", "lastLoginAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Per-user application settings document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "version": { "type": "integer" },
+        "profile": { "type": "object" },
+        "appearance": { "type": "object" },
+        "chatbot": { "type": "object" },
+        "planner": { "type": "object" },
+        "music": { "type": "object" },
+        "notifications": { "type": "object" },
+        "privacy": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "version", "profile", "appearance", "chatbot", "planner", "music", "notifications", "privacy", "updatedAt"]
+    },
+    "MusicPreferencesDoc": {
+      "title": "MusicPreferencesDoc",
+      "description": "Per-user background music player preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "enabled": { "type": "boolean" },
+        "genre": { "type": "string", "enum": ["lofi", "piano", "ambient", "rain", "focus"] },
+        "volume": { "type": "number" },
+        "muted": { "type": "boolean" },
+        "repeat": { "type": "boolean" },
+        "shuffle": { "type": "boolean" },
+        "minimized": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "enabled", "genre", "volume", "muted", "repeat", "shuffle", "minimized", "updatedAt"]
+    },
+    "NoteDoc": {
+      "title": "NoteDoc",
+      "description": "Personal note owned by a specific Firebase UID.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 300 },
+        "content": { "type": "string", "maxLength": 100000 },
+        "folder": { "type": "string", "enum": ["philosophy", "journal", "reading", "ideas"] },
+        "tags": { "type": "array" },
+        "pinned": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "trashed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "title", "content", "folder", "tags", "pinned", "archived", "trashed", "createdAt", "updatedAt"]
+    },
+    "TaskDoc": {
+      "title": "TaskDoc",
+      "description": "Task Manager item owned by a specific Firebase UID.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 300 },
+        "description": { "type": "string", "maxLength": 10000 },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "completed"] },
+        "sourceNoteId": { "type": "string", "maxLength": 128 },
+        "planId": { "type": "string", "maxLength": 128 },
+        "attachmentMediaIds": { "type": "array" },
+        "linkedNoteId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "title", "description", "dueDate", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "PlanDoc": {
+      "title": "PlanDoc",
+      "description": "Visual Planner project owned by a specific Firebase UID.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 300 },
+        "description": { "type": "string", "maxLength": 10000 },
+        "coverMediaId": { "type": "string", "maxLength": 128 },
+        "coverPresetUrl": { "type": "string", "maxLength": 512 },
+        "imageSuggestion": { "type": "string", "maxLength": 500 },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "endDate": { "type": "string", "maxLength": 32 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "status": { "type": "string", "enum": ["planning", "active", "completed", "paused"] },
+        "sourceNoteId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "title", "description", "startDate", "endDate", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "VisionBoardDoc": {
+      "title": "VisionBoardDoc",
+      "description": "Vision Board owned by a specific Firebase UID.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "cards": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "title", "description", "cards", "createdAt", "updatedAt"]
+    },
+    "ChatConversationDoc": {
+      "title": "ChatConversationDoc",
+      "description": "AI Work Assistant conversation history owned by a specific Firebase UID.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "messages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "title", "messages", "createdAt", "updatedAt"]
+    },
+    "NotebookDoc": {
+      "title": "NotebookDoc",
+      "description": "Google NotebookLM notebook metadata synced for a specific Firebase UID.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "notebookId": { "type": "string", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 300 },
+        "isDefault": { "type": "boolean" },
+        "autoSync": { "type": "boolean" },
+        "lastSyncStatus": { "type": "string", "enum": ["idle", "syncing", "success", "partial", "failed"] },
+        "lastSyncError": { "type": "string", "maxLength": 1000 },
+        "lastSyncedAt": { "type": "string", "maxLength": 64 },
+        "remoteCreateTime": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "notebookId", "displayName", "isDefault", "autoSync", "lastSyncStatus", "createdAt", "updatedAt"]
+    },
+    "NotebookSourceDoc": {
+      "title": "NotebookSourceDoc",
+      "description": "Mapping and metadata for a NotebookLM source linked to a notebook or local note.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "notebookId": { "type": "string", "maxLength": 160 },
+        "sourceId": { "type": "string", "maxLength": 160 },
+        "noteId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 300 },
+        "state": { "type": "string", "enum": ["PROCESSING", "ACTIVE", "FAILED", "DELETING", "UNKNOWN"] },
+        "contentHash": { "type": "string", "maxLength": 128 },
+        "originalUrl": { "type": "string", "maxLength": 1024 },
+        "errorMessage": { "type": "string", "maxLength": 1000 },
+        "remoteMissing": { "type": "boolean" },
+        "remoteCreateTime": { "type": "string", "maxLength": 64 },
+        "lastSyncedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "notebookId", "sourceId", "displayName", "state", "remoteMissing", "createdAt", "updatedAt"]
+    },
+    "SyncHistoryDoc": {
+      "title": "SyncHistoryDoc",
+      "description": "Audit trail of synchronization attempts between Personal Notes and Google NotebookLM.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "notebookId": { "type": "string", "maxLength": 160 },
+        "noteId": { "type": "string", "maxLength": 128 },
+        "sourceId": { "type": "string", "maxLength": 160 },
+        "direction": { "type": "string", "enum": ["app_to_notebook", "notebook_to_app", "bidirectional"] },
+        "action": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["queued", "processing", "success", "failed"] },
+        "message": { "type": "string", "maxLength": 1000 },
+        "retryable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "notebookId", "direction", "action", "status", "message", "retryable", "createdAt", "updatedAt"]
+    },
+    "AiNotebookConversationDoc": {
+      "title": "AiNotebookConversationDoc",
+      "description": "Gemini Summarize/Ask session metadata scoped to user notes & notebooks.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 240 },
+        "mode": { "type": "string", "enum": ["ask", "summarize"] },
+        "notebookId": { "type": "string", "maxLength": 160 },
+        "folderFilter": { "type": "string", "maxLength": 64 },
+        "tagFilter": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "title", "mode", "createdAt", "updatedAt"]
+    },
+    "AiNotebookMessageDoc": {
+      "title": "AiNotebookMessageDoc",
+      "description": "Message inside an AI Notebook Summarize/Ask conversation with cited notes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "maxLength": 40000 },
+        "citedNotes": { "type": "array" },
+        "modelUsed": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "conversationId", "role", "content", "citedNotes", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserRoot" },
+      "description": "User ownership anchor document."
+    },
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private Google profile & PII document strictly restricted to owner UID."
+    },
+    "/users/{userId}/private/settings": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User workspace preferences document."
+    },
+    "/users/{userId}/private/musicPrefs": {
+      "schema": { "$ref": "#/entities/MusicPreferencesDoc" },
+      "description": "User background music preferences document."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/NoteDoc" },
+      "description": "Personal notes isolated under user UID."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskDoc" },
+      "description": "Task Manager items isolated under user UID."
+    },
+    "/users/{userId}/plans/{planId}": {
+      "schema": { "$ref": "#/entities/PlanDoc" },
+      "description": "Visual Planner projects isolated under user UID."
+    },
+    "/users/{userId}/visionBoards/{boardId}": {
+      "schema": { "$ref": "#/entities/VisionBoardDoc" },
+      "description": "Vision Boards isolated under user UID."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/ChatConversationDoc" },
+      "description": "AI Work Assistant conversations isolated under user UID."
+    },
+    "/users/{userId}/notebooks/{notebookId}": {
+      "schema": { "$ref": "#/entities/NotebookDoc" },
+      "description": "Google NotebookLM notebooks metadata isolated under user UID."
+    },
+    "/users/{userId}/notebookSources/{sourceDocId}": {
+      "schema": { "$ref": "#/entities/NotebookSourceDoc" },
+      "description": "Google NotebookLM source mappings isolated under user UID."
+    },
+    "/users/{userId}/syncHistory/{syncId}": {
+      "schema": { "$ref": "#/entities/SyncHistoryDoc" },
+      "description": "Google NotebookLM sync history isolated under user UID."
+    },
+    "/users/{userId}/aiConversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/AiNotebookConversationDoc" },
+      "description": "Notebook AI Summarize/Ask sessions isolated under user UID."
+    },
+    "/users/{userId}/aiConversations/{conversationId}/aiMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/AiNotebookMessageDoc" },
+      "description": "Messages belonging to a Notebook AI conversation isolated under user UID."
+    }
+  }
+}

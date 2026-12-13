@@ -1,0 +1,6 @@
+{
+  "name": "Personal Notes — Hellenic Archive",
+  "description": "A refined Personal Notes workspace blending Vintage editorial warmth with classical Greek geometry, glassmorphism, and light/dark obsidian-gold themes.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

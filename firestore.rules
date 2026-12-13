@@ -1,0 +1,564 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Global Safety Net: Deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Read-only connectivity check doc
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // ---- Global Hardened Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function parentAiConversationOwned(userId, conversationId) {
+      return exists(/databases/$(database)/documents/users/$(userId)/aiConversations/$(conversationId))
+        && get(/databases/$(database)/documents/users/$(userId)/aiConversations/$(conversationId)).data.uid == request.auth.uid;
+    }
+
+    // ---- Entity Validation Blueprints ----
+    function isValidUserRoot(data, userId) {
+      return data.keys().hasAll(['uid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'photoURL', 'registeredAt', 'lastLoginAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'registeredAt', 'lastLoginAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() <= 200
+        && data.photoURL is string && data.photoURL.size() <= 1024
+        && data.registeredAt is string && data.registeredAt.size() <= 64
+        && data.lastLoginAt is string && data.lastLoginAt.size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data, userId) {
+      return data.keys().hasAll(['uid', 'version', 'profile', 'appearance', 'chatbot', 'planner', 'music', 'notifications', 'privacy', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'version', 'profile', 'appearance', 'chatbot', 'planner', 'music', 'notifications', 'privacy', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.version is int && data.version >= 1 && data.version <= 100
+        && data.profile is map && data.profile.keys().size() <= 12
+        && data.appearance is map && data.appearance.keys().size() <= 16
+        && data.chatbot is map && data.chatbot.keys().size() <= 12
+        && data.planner is map && data.planner.keys().size() <= 12
+        && data.music is map && data.music.keys().size() <= 12
+        && data.notifications is map && data.notifications.keys().size() <= 12
+        && data.privacy is map && data.privacy.keys().size() <= 12
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMusicPrefs(data, userId) {
+      return data.keys().hasAll(['uid', 'enabled', 'genre', 'volume', 'muted', 'repeat', 'shuffle', 'minimized', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'enabled', 'genre', 'volume', 'muted', 'repeat', 'shuffle', 'minimized', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.enabled is bool
+        && data.genre is string && data.genre in ['lofi', 'piano', 'ambient', 'rain', 'focus']
+        && (data.volume is float || data.volume is int) && data.volume >= 0 && data.volume <= 1
+        && data.muted is bool
+        && data.repeat is bool
+        && data.shuffle is bool
+        && data.minimized is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNote(data, userId, noteId) {
+      return data.keys().hasAll(['id', 'uid', 'title', 'content', 'folder', 'tags', 'pinned', 'archived', 'trashed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'title', 'content', 'folder', 'tags', 'pinned', 'archived', 'trashed', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == noteId
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.title is string && data.title.size() <= 300
+        && data.content is string && data.content.size() <= 100000
+        && data.folder is string && data.folder in ['philosophy', 'journal', 'reading', 'ideas']
+        && data.tags is list && data.tags.size() <= 20
+        && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 64))
+        && data.pinned is bool
+        && data.archived is bool
+        && data.trashed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data, userId, taskId) {
+      return data.keys().hasAll(['id', 'uid', 'title', 'description', 'dueDate', 'priority', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'title', 'description', 'dueDate', 'priority', 'status', 'sourceNoteId', 'planId', 'attachmentMediaIds', 'linkedNoteId', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == taskId
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.title is string && data.title.size() <= 300
+        && data.description is string && data.description.size() <= 10000
+        && data.dueDate is string && data.dueDate.size() <= 32
+        && data.priority is string && data.priority in ['low', 'medium', 'high', 'urgent']
+        && data.status is string && data.status in ['pending', 'in_progress', 'completed']
+        && (!('sourceNoteId' in data) || (data.sourceNoteId is string && data.sourceNoteId.size() <= 128))
+        && (!('planId' in data) || (data.planId is string && data.planId.size() <= 128))
+        && (!('linkedNoteId' in data) || (data.linkedNoteId is string && data.linkedNoteId.size() <= 128))
+        && (!('attachmentMediaIds' in data) || (data.attachmentMediaIds is list && data.attachmentMediaIds.size() <= 20 && (data.attachmentMediaIds.size() == 0 || data.attachmentMediaIds[0] is string)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlan(data, userId, planId) {
+      return data.keys().hasAll(['id', 'uid', 'title', 'description', 'startDate', 'endDate', 'priority', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'title', 'description', 'coverMediaId', 'coverPresetUrl', 'imageSuggestion', 'startDate', 'endDate', 'priority', 'status', 'sourceNoteId', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == planId
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.title is string && data.title.size() <= 300
+        && data.description is string && data.description.size() <= 10000
+        && data.startDate is string && data.startDate.size() <= 32
+        && data.endDate is string && data.endDate.size() <= 32
+        && data.priority is string && data.priority in ['low', 'medium', 'high', 'urgent']
+        && data.status is string && data.status in ['planning', 'active', 'completed', 'paused']
+        && (!('coverMediaId' in data) || (data.coverMediaId is string && data.coverMediaId.size() <= 128))
+        && (!('coverPresetUrl' in data) || (data.coverPresetUrl is string && data.coverPresetUrl.size() <= 512))
+        && (!('imageSuggestion' in data) || (data.imageSuggestion is string && data.imageSuggestion.size() <= 500))
+        && (!('sourceNoteId' in data) || (data.sourceNoteId is string && data.sourceNoteId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVisionBoard(data, userId, boardId) {
+      return data.keys().hasAll(['id', 'uid', 'title', 'description', 'cards', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'title', 'description', 'cards', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == boardId
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.title is string && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 2000
+        && data.cards is list && data.cards.size() <= 60
+        && (data.cards.size() == 0 || data.cards[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data, userId, convId) {
+      return data.keys().hasAll(['id', 'uid', 'title', 'messages', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'title', 'messages', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == convId
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.title is string && data.title.size() <= 200
+        && data.messages is list && data.messages.size() <= 150
+        && (data.messages.size() == 0 || data.messages[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotebook(data, userId, docId) {
+      return data.keys().hasAll(['id', 'uid', 'notebookId', 'displayName', 'isDefault', 'autoSync', 'lastSyncStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'notebookId', 'displayName', 'isDefault', 'autoSync', 'lastSyncStatus', 'lastSyncError', 'lastSyncedAt', 'remoteCreateTime', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == docId
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.notebookId is string && data.notebookId.size() >= 1 && data.notebookId.size() <= 160
+        && data.displayName is string && data.displayName.size() <= 300
+        && data.isDefault is bool
+        && data.autoSync is bool
+        && data.lastSyncStatus is string && data.lastSyncStatus in ['idle', 'syncing', 'success', 'partial', 'failed']
+        && (!('lastSyncError' in data) || (data.lastSyncError is string && data.lastSyncError.size() <= 1000))
+        && (!('lastSyncedAt' in data) || (data.lastSyncedAt is string && data.lastSyncedAt.size() <= 64))
+        && (!('remoteCreateTime' in data) || (data.remoteCreateTime is string && data.remoteCreateTime.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotebookSource(data, userId, sourceDocId) {
+      return data.keys().hasAll(['id', 'uid', 'notebookId', 'sourceId', 'displayName', 'state', 'remoteMissing', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'notebookId', 'sourceId', 'noteId', 'displayName', 'state', 'contentHash', 'originalUrl', 'errorMessage', 'remoteMissing', 'remoteCreateTime', 'lastSyncedAt', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == sourceDocId
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.notebookId is string && data.notebookId.size() >= 1 && data.notebookId.size() <= 160
+        && data.sourceId is string && data.sourceId.size() >= 1 && data.sourceId.size() <= 160
+        && (!('noteId' in data) || (data.noteId is string && data.noteId.size() <= 128))
+        && data.displayName is string && data.displayName.size() <= 300
+        && data.state is string && data.state in ['PROCESSING', 'ACTIVE', 'FAILED', 'DELETING', 'UNKNOWN']
+        && (!('contentHash' in data) || (data.contentHash is string && data.contentHash.size() <= 128))
+        && (!('originalUrl' in data) || (data.originalUrl is string && data.originalUrl.size() <= 1024))
+        && (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 1000))
+        && data.remoteMissing is bool
+        && (!('remoteCreateTime' in data) || (data.remoteCreateTime is string && data.remoteCreateTime.size() <= 64))
+        && (!('lastSyncedAt' in data) || (data.lastSyncedAt is string && data.lastSyncedAt.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSyncHistory(data, userId, syncId) {
+      return data.keys().hasAll(['id', 'uid', 'notebookId', 'direction', 'action', 'status', 'message', 'retryable', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'notebookId', 'noteId', 'sourceId', 'direction', 'action', 'status', 'message', 'retryable', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == syncId
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.notebookId is string && data.notebookId.size() >= 1 && data.notebookId.size() <= 160
+        && (!('noteId' in data) || (data.noteId is string && data.noteId.size() <= 128))
+        && (!('sourceId' in data) || (data.sourceId is string && data.sourceId.size() <= 160))
+        && data.direction is string && data.direction in ['app_to_notebook', 'notebook_to_app', 'bidirectional']
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && data.status is string && data.status in ['queued', 'processing', 'success', 'failed']
+        && data.message is string && data.message.size() <= 1000
+        && data.retryable is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiConversation(data, userId, convId) {
+      return data.keys().hasAll(['id', 'uid', 'title', 'mode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'title', 'mode', 'notebookId', 'folderFilter', 'tagFilter', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == convId
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.title is string && data.title.size() <= 240
+        && data.mode is string && data.mode in ['ask', 'summarize']
+        && (!('notebookId' in data) || (data.notebookId is string && data.notebookId.size() <= 160))
+        && (!('folderFilter' in data) || (data.folderFilter is string && data.folderFilter.size() <= 64))
+        && (!('tagFilter' in data) || (data.tagFilter is string && data.tagFilter.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiMessage(data, userId, convId, msgId) {
+      return data.keys().hasAll(['id', 'uid', 'conversationId', 'role', 'content', 'citedNotes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'conversationId', 'role', 'content', 'citedNotes', 'modelUsed', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == msgId
+        && isValidId(data.uid)
+        && data.uid == userId
+        && isValidId(data.conversationId)
+        && data.conversationId == convId
+        && data.role is string && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() <= 40000
+        && data.citedNotes is list && data.citedNotes.size() <= 30
+        && (data.citedNotes.size() == 0 || data.citedNotes[0] is map)
+        && (!('modelUsed' in data) || (data.modelUsed is string && data.modelUsed.size() <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- User Workspace Root & Subcollections ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidUserRoot(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidUserRoot(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Private Profile (PII isolated)
+      match /private/profile {
+        allow get: if isValidId(userId) && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId) && isOwner(userId)
+          && isValidProfile(incoming(), userId)
+          && parentUserExists(userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isOwner(userId)
+          && isValidProfile(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'registeredAt', 'lastLoginAt', 'updatedAt']);
+        allow delete: if isValidId(userId) && isOwner(userId);
+      }
+
+      // Private User Settings
+      match /private/settings {
+        allow get: if isValidId(userId) && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId) && isOwner(userId)
+          && isValidSettings(incoming(), userId)
+          && parentUserExists(userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isOwner(userId)
+          && isValidSettings(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['version', 'profile', 'appearance', 'chatbot', 'planner', 'music', 'notifications', 'privacy', 'updatedAt']);
+        allow delete: if isValidId(userId) && isOwner(userId);
+      }
+
+      // Private Music Preferences
+      match /private/musicPrefs {
+        allow get: if isValidId(userId) && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId) && isOwner(userId)
+          && isValidMusicPrefs(incoming(), userId)
+          && parentUserExists(userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isOwner(userId)
+          && isValidMusicPrefs(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'genre', 'volume', 'muted', 'repeat', 'shuffle', 'minimized', 'updatedAt']);
+        allow delete: if isValidId(userId) && isOwner(userId);
+      }
+
+      // Personal Notes
+      match /notes/{noteId} {
+        allow get: if isValidId(userId) && isValidId(noteId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(noteId) && isOwner(userId)
+          && isValidNote(incoming(), userId, noteId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(noteId) && isOwner(userId)
+          && isValidNote(incoming(), userId, noteId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'folder', 'tags', 'pinned', 'archived', 'trashed', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['archived', 'pinned', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['trashed', 'pinned', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(noteId) && isOwner(userId);
+      }
+
+      // Task Manager Items
+      match /tasks/{taskId} {
+        allow get: if isValidId(userId) && isValidId(taskId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(taskId) && isOwner(userId)
+          && isValidTask(incoming(), userId, taskId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(taskId) && isOwner(userId)
+          && isValidTask(incoming(), userId, taskId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'dueDate', 'priority', 'status', 'sourceNoteId', 'planId', 'attachmentMediaIds', 'linkedNoteId', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['attachmentMediaIds', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['linkedNoteId', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(taskId) && isOwner(userId);
+      }
+
+      // Visual Planner Items
+      match /plans/{planId} {
+        allow get: if isValidId(userId) && isValidId(planId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(planId) && isOwner(userId)
+          && isValidPlan(incoming(), userId, planId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(planId) && isOwner(userId)
+          && isValidPlan(incoming(), userId, planId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'coverMediaId', 'coverPresetUrl', 'imageSuggestion', 'startDate', 'endDate', 'priority', 'status', 'sourceNoteId', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['coverMediaId', 'coverPresetUrl', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(planId) && isOwner(userId);
+      }
+
+      // Vision Boards
+      match /visionBoards/{boardId} {
+        allow get: if isValidId(userId) && isValidId(boardId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(boardId) && isOwner(userId)
+          && isValidVisionBoard(incoming(), userId, boardId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(boardId) && isOwner(userId)
+          && isValidVisionBoard(incoming(), userId, boardId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'cards', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(boardId) && isOwner(userId);
+      }
+
+      // AI Work Assistant Conversations
+      match /conversations/{conversationId} {
+        allow get: if isValidId(userId) && isValidId(conversationId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(conversationId) && isOwner(userId)
+          && isValidConversation(incoming(), userId, conversationId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(conversationId) && isOwner(userId)
+          && isValidConversation(incoming(), userId, conversationId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'messages', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(conversationId) && isOwner(userId);
+      }
+
+      // Google NotebookLM Notebooks
+      match /notebooks/{notebookId} {
+        allow get: if isValidId(userId) && isValidId(notebookId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(notebookId) && isOwner(userId)
+          && isValidNotebook(incoming(), userId, notebookId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(notebookId) && isOwner(userId)
+          && isValidNotebook(incoming(), userId, notebookId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().notebookId == existing().notebookId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'isDefault', 'autoSync', 'lastSyncStatus', 'lastSyncError', 'lastSyncedAt', 'remoteCreateTime', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['isDefault', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['autoSync', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['lastSyncStatus', 'lastSyncError', 'lastSyncedAt', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(notebookId) && isOwner(userId);
+      }
+
+      // Google NotebookLM Sources & Note Mappings
+      match /notebookSources/{sourceDocId} {
+        allow get: if isValidId(userId) && isValidId(sourceDocId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(sourceDocId) && isOwner(userId)
+          && isValidNotebookSource(incoming(), userId, sourceDocId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(sourceDocId) && isOwner(userId)
+          && isValidNotebookSource(incoming(), userId, sourceDocId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().notebookId == existing().notebookId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['sourceId', 'noteId', 'displayName', 'state', 'contentHash', 'originalUrl', 'errorMessage', 'remoteMissing', 'remoteCreateTime', 'lastSyncedAt', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['state', 'errorMessage', 'originalUrl', 'remoteMissing', 'lastSyncedAt', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(sourceDocId) && isOwner(userId);
+      }
+
+      // Google NotebookLM Sync History
+      match /syncHistory/{syncId} {
+        allow get: if isValidId(userId) && isValidId(syncId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(syncId) && isOwner(userId)
+          && isValidSyncHistory(incoming(), userId, syncId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(syncId) && isOwner(userId)
+          && isValidSyncHistory(incoming(), userId, syncId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().notebookId == existing().notebookId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['sourceId', 'status', 'message', 'retryable', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(syncId) && isOwner(userId);
+      }
+
+      // Notebook AI Summarize/Ask Conversations
+      match /aiConversations/{conversationId} {
+        allow get: if isValidId(userId) && isValidId(conversationId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(conversationId) && isOwner(userId)
+          && isValidAiConversation(incoming(), userId, conversationId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(conversationId) && isOwner(userId)
+          && isValidAiConversation(incoming(), userId, conversationId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'notebookId', 'folderFilter', 'tagFilter', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(conversationId) && isOwner(userId);
+
+        match /aiMessages/{messageId} {
+          allow get: if isValidId(userId) && isValidId(conversationId) && isValidId(messageId)
+            && isOwner(userId) && parentAiConversationOwned(userId, conversationId);
+          allow list: if isValidId(userId) && isValidId(conversationId) && isOwner(userId)
+            && existing().uid == request.auth.uid
+            && parentAiConversationOwned(userId, conversationId);
+          allow create: if isValidId(userId) && isValidId(conversationId) && isValidId(messageId)
+            && isOwner(userId)
+            && isValidAiMessage(incoming(), userId, conversationId, messageId)
+            && parentAiConversationOwned(userId, conversationId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time;
+          allow update: if false;
+          allow delete: if isValidId(userId) && isValidId(conversationId) && isValidId(messageId)
+            && isOwner(userId) && parentAiConversationOwned(userId, conversationId);
+        }
+      }
+    }
+  }
+}

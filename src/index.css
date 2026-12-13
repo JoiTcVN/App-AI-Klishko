@@ -1,0 +1,115 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--app-font-sans, "Plus Jakarta Sans"), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  :root {
+    --app-font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --app-glass-alpha: 0.68;
+    --app-accent-from: #b48a28;
+    --app-accent-to: #d4af37;
+  }
+
+  html {
+    font-family: var(--app-font-sans);
+    font-size: var(--app-root-font-size, 16px);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    background-color: #faf9f5;
+    color: #111111;
+    transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1), color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html.dark body {
+    background-color: #090908;
+    color: #f6f2e9;
+  }
+}
+
+/* Subtle ambient corner glow motion — GPU compositor only (transform & opacity) */
+@keyframes hellenic-drift-primary {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translate3d(28px, 18px, 0) scale(1.06);
+    opacity: 0.94;
+  }
+}
+
+@keyframes hellenic-drift-secondary {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(-24px, -16px, 0) scale(1.05);
+    opacity: 0.88;
+  }
+}
+
+.animate-ambient-primary {
+  animation: hellenic-drift-primary 24s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-ambient-secondary {
+  animation: hellenic-drift-secondary 28s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ambient-primary,
+  .animate-ambient-secondary {
+    animation: none;
+  }
+}
+
+/* Subtle Greek meander hairline divider pattern */
+.greek-meander-line {
+  height: 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10' viewBox='0 0 24 10' fill='none'%3E%3Cpath d='M0 9H8V1H16V5H12V3H14M16 9H24' stroke='%23B48A28' stroke-opacity='0.34' stroke-width='1'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: left center;
+}
+
+html.dark .greek-meander-line {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10' viewBox='0 0 24 10' fill='none'%3E%3Cpath d='M0 9H8V1H16V5H12V3H14M16 9H24' stroke='%23E5C158' stroke-opacity='0.32' stroke-width='1'/%3E%3C/svg%3E");
+}
+
+/* Minimal custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 108, 86, 0.24);
+  border-radius: 9999px;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.22);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 108, 86, 0.42);
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.38);
+}
