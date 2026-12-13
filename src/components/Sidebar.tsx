@@ -383,16 +383,7 @@ export function Sidebar({
                     : 'text-stone-500 group-hover:text-amber-800 dark:text-[#8E8675] dark:group-hover:text-amber-300'
                 }`}
               />
-              <span className="truncate">Raven Chess</span>
-            </span>
-            <span
-              className={`font-mono text-[10.5px] shrink-0 ${
-                activeSection === 'chess'
-                  ? 'text-amber-200'
-                  : 'text-stone-400 dark:text-[#7D7667]'
-              }`}
-            >
-              Witcher
+              <span className="truncate">Chơi Cờ Vua (Raven)</span>
             </span>
           </button>
 
@@ -587,7 +578,7 @@ export function Sidebar({
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 flex w-[280px] max-w-[85vw] flex-col border-r border-stone-900/10 bg-[#FAF8F3]/95 backdrop-blur-2xl dark:border-amber-200/15 dark:bg-[#12110E]/95">
+          <aside className="relative z-10 flex w-[280px] max-w-[85vw] flex-col overflow-y-auto border-r border-stone-900/10 bg-[#FAF8F3]/95 backdrop-blur-2xl dark:border-amber-200/15 dark:bg-[#12110E]/95">
             {sidebarContent}
           </aside>
         </div>
